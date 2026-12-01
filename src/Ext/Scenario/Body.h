@@ -4,12 +4,22 @@
 #include <Utilities/Container.h>
 #include <Utilities/Template.h>
 
+#include <array>
+
 class ScenarioExt
 {
 public:
 	using base_type = ScenarioClass;
 
 	static constexpr DWORD Canary = 0x51CE7E45;
+
+	enum class ExtraLightTarget : int
+	{
+		All = 0,
+		Vehicle = 1,
+		Infantry = 2,
+		Aircraft = 3,
+	};
 
 	class ExtData final : public Extension<ScenarioClass>
 	{
@@ -19,6 +29,7 @@ public:
 
 		bool BlockLoadGame;
 		bool BlockSaveGame;
+		bool RefreshRetintedLightSources = false;
 
 		ExtData(ScenarioClass* OwnerObject) : Extension<ScenarioClass>(OwnerObject)
 			, HasCustomBriefing(false)
@@ -32,10 +43,16 @@ public:
 
 		virtual void InvalidatePointer(void* ptr, bool bRemoved) override { }
 
+		bool SetExtraLight(ExtraLightTarget target, int value);
+		bool RestoreExtraLight(ExtraLightTarget target, bool redraw = true);
+
 		virtual void LoadFromStream(ScaffoldStreamReader& Stm) override;
 		virtual void SaveToStream(ScaffoldStreamWriter& Stm) override;
 
 	private:
+		std::array<int, 3> OriginalExtraLight {};
+		unsigned int ExtraLightOverrideMask = 0;
+
 		template <typename T>
 		void Serialize(T& Stm);
 	};

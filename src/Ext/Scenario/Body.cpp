@@ -1,8 +1,26 @@
 #include "Body.h"
+#include <MapClass.h>
+#include <RulesClass.h>
 #include <Utilities/Savegame.h>
 #include <Utilities/SavegameDef.h>
 
 #include <Windows.h>
+
+#include <cstddef>
+
+namespace
+{
+	constexpr std::array ExtraLightFields {
+		&RulesClass::ExtraUnitLight,
+		&RulesClass::ExtraInfantryLight,
+		&RulesClass::ExtraAircraftLight,
+	};
+	constexpr auto AllExtraLightFields = (1u << ExtraLightFields.size()) - 1u;
+
+	static_assert(offsetof(RulesClass, ExtraUnitLight) == 0x17D4);
+	static_assert(offsetof(RulesClass, ExtraInfantryLight) == 0x17D8);
+	static_assert(offsetof(RulesClass, ExtraAircraftLight) == 0x17DC);
+}
 
 std::unique_ptr<ScenarioExt::ExtData> ScenarioExt::Data = nullptr;
 IStream* ScenarioExt::g_pStm = nullptr;
@@ -19,10 +37,64 @@ void ScenarioExt::Remove(ScenarioClass* pThis)
 
 void ScenarioExt::Clear()
 {
-	// Reset the custom briefing for a new scenario. Called via ScaffoldTypeRegistry
-	// on Scenario_ClearClasses so a fresh scenario doesn't inherit stale data.
+	if (Data)
+		Data->RestoreExtraLight(ExtraLightTarget::All, false);
+
 	if (ScenarioClass::Instance)
 		Allocate(ScenarioClass::Instance);
+}
+
+bool ScenarioExt::ExtData::SetExtraLight(ExtraLightTarget target, int value)
+{
+	constexpr int maxExtraLight = 2000;
+	RulesClass* rules = RulesClass::Instance;
+	if (!rules || target < ExtraLightTarget::Vehicle || target > ExtraLightTarget::Aircraft
+		|| value < -maxExtraLight || value > maxExtraLight)
+		return false;
+
+	const auto index = static_cast<size_t>(target) - 1;
+	auto& current = rules->*ExtraLightFields[index];
+	if (current == value)
+		return true;
+
+	const auto bit = 1u << index;
+	if (!(this->ExtraLightOverrideMask & bit))
+	{
+		this->OriginalExtraLight[index] = current;
+		this->ExtraLightOverrideMask |= bit;
+	}
+
+	current = value;
+	MapClass::Instance.RedrawSidebar(1);
+	return true;
+}
+
+bool ScenarioExt::ExtData::RestoreExtraLight(ExtraLightTarget target, bool redraw)
+{
+	if (target < ExtraLightTarget::All || target > ExtraLightTarget::Aircraft)
+		return false;
+
+	const auto targetMask = target == ExtraLightTarget::All
+		? AllExtraLightFields : 1u << (static_cast<unsigned int>(target) - 1);
+	const auto restoreMask = this->ExtraLightOverrideMask & targetMask;
+	if (!restoreMask)
+		return true;
+
+	RulesClass* rules = RulesClass::Instance;
+	if (!rules)
+		return false;
+
+	for (size_t index = 0; index < ExtraLightFields.size(); ++index)
+	{
+		if (restoreMask & (1u << index))
+			rules->*ExtraLightFields[index] = this->OriginalExtraLight[index];
+	}
+
+	this->ExtraLightOverrideMask &= ~restoreMask;
+	if (redraw)
+		MapClass::Instance.RedrawSidebar(1);
+
+	return true;
 }
 
 // =============================
@@ -43,12 +115,24 @@ void ScenarioExt::ExtData::LoadFromStream(ScaffoldStreamReader& Stm)
 {
 	Extension<ScenarioClass>::LoadFromStream(Stm);
 	this->Serialize(Stm);
+
+	// Older scenario blocks end before the optional extra-light snapshot.
+	this->ExtraLightOverrideMask = 0;
+	if (Stm.Success() && Stm.HasRemainingData())
+	{
+		Stm.Process(this->ExtraLightOverrideMask).Process(this->OriginalExtraLight);
+		this->ExtraLightOverrideMask = Stm.Success()
+			? this->ExtraLightOverrideMask & AllExtraLightFields : 0;
+	}
 }
 
 void ScenarioExt::ExtData::SaveToStream(ScaffoldStreamWriter& Stm)
 {
 	Extension<ScenarioClass>::SaveToStream(Stm);
 	this->Serialize(Stm);
+
+	// The active values are already saved by RulesClass.
+	Stm.Process(this->ExtraLightOverrideMask).Process(this->OriginalExtraLight);
 }
 
 // =============================

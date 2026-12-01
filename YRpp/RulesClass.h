@@ -888,9 +888,10 @@ public:
 	bool				 MutateExplosion;
 	int				 CollapseChance;
 	int				 WeedCapacity;
-	float				 ExtraUnitLight;
-	float				 ExtraInfantryLight;
-	float				 ExtraAircraftLight;
+	// The engine stores the INI values multiplied by 1000.
+	int				 ExtraUnitLight;
+	int				 ExtraInfantryLight;
+	int				 ExtraAircraftLight;
 	bool				 Paranoid;
 	bool				 CurleyShuffle;
 	bool				 BlendedFog;

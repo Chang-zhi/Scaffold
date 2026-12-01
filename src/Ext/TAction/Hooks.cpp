@@ -3,9 +3,11 @@
 #include <Helpers/Macro.h>
 
 #include <HouseClass.h>
+#include <LightSourceClass.h>
 
+#include <Utilities/AresHelper.h>
 #include <Utilities/Macro.h>
-#include <Ext/Scenario/body.h>
+#include <Ext/Scenario/Body.h>
 
 DEFINE_HOOK(0x6DD8B0, TActionClass_Execute, 0x6)
 {
@@ -28,6 +30,37 @@ DEFINE_HOOK(0x6DD8B0, TActionClass_Execute, 0x6)
 	R->AL(TActionExt::Execute(pThis, pHouse, pObject, pTrigger, *pLocation, handled));
 
 	return handled ? 0x6DD910 : 0;
+}
+
+// Mark the lights after the native action has stored the new RGB component.
+// Phobos provides its own deferred refresh when loaded alongside Scaffold.
+DEFINE_HOOK_AGAIN(0x6DFDC9, TActionClass_Retint_MarkLightSources, 0xA) // Blue
+DEFINE_HOOK_AGAIN(0x6DFD9C, TActionClass_Retint_MarkLightSources, 0xA) // Green
+DEFINE_HOOK(0x6DFD6F, TActionClass_Retint_MarkLightSources, 0xA) // Red
+{
+	if (auto* extension = ScenarioExt::Global(); extension && !AresHelper::CanUsePhobos)
+		extension->RefreshRetintedLightSources = true;
+
+	return 0;
+}
+
+DEFINE_HOOK(0x6D4464, TacticalClass_Render_RefreshRetintedLightSources, 0x7)
+{
+	auto* extension = ScenarioExt::Global();
+	if (!extension || !extension->RefreshRetintedLightSources)
+		return 0;
+
+	extension->RefreshRetintedLightSources = false;
+	for (auto* light : LightSourceClass::Array)
+	{
+		if (light->Activated)
+		{
+			light->Activated = false;
+			light->Activate();
+		}
+	}
+
+	return 0;
 }
 
 DEFINE_HOOK(0x4F1814, PauseMenu_LoadBtn_Enable, 0x8)

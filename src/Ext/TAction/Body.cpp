@@ -321,6 +321,11 @@ bool TActionExt::Execute(TActionClass* pThis, HouseClass* pHouse, ObjectClass* p
 	case ScaffoldTriggerAction::ClearAllRadarMarks:
 		return TActionExt::ClearAllRadarMarks(pThis, pHouse, pObject, pTrigger, location);
 
+	case ScaffoldTriggerAction::SetExtraLight:
+		return TActionExt::SetExtraLight(pThis, pHouse, pObject, pTrigger, location);
+	case ScaffoldTriggerAction::RestoreExtraLight:
+		return TActionExt::RestoreExtraLight(pThis, pHouse, pObject, pTrigger, location);
+
 	// case ScaffoldTriggerAction::testAction:
 	// 	return TActionExt::testAction(pThis, pHouse, pObject, pTrigger, location);
 
