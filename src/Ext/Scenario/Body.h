@@ -4,12 +4,28 @@
 #include <Utilities/Container.h>
 #include <Utilities/Template.h>
 
+#include <array>
+
 class ScenarioExt
 {
 public:
 	using base_type = ScenarioClass;
 
 	static constexpr DWORD Canary = 0x51CE7E45;
+
+	enum class ExtraLightTarget : int
+	{
+		All = 0,
+		Vehicle = 1,
+		Infantry = 2,
+		Aircraft = 3,
+		Building = 4,
+		Terrain = 5,
+		Overlay = 6,
+		Ground = 7,
+		Animation = 8,
+		Smudge = 9,
+	};
 
 	class ExtData final : public Extension<ScenarioClass>
 	{
@@ -19,6 +35,7 @@ public:
 
 		bool BlockLoadGame;
 		bool BlockSaveGame;
+		bool RefreshRetintedLightSources = false;
 
 		ExtData(ScenarioClass* OwnerObject) : Extension<ScenarioClass>(OwnerObject)
 			, HasCustomBriefing(false)
@@ -32,10 +49,18 @@ public:
 
 		virtual void InvalidatePointer(void* ptr, bool bRemoved) override { }
 
+		bool SetExtraLight(ExtraLightTarget target, int value);
+		bool RestoreExtraLight(ExtraLightTarget target, bool redraw = true);
+		int GetMapExtraLight(ExtraLightTarget target) const;
+
 		virtual void LoadFromStream(ScaffoldStreamReader& Stm) override;
 		virtual void SaveToStream(ScaffoldStreamWriter& Stm) override;
 
 	private:
+		std::array<int, 3> OriginalExtraLight {};
+		unsigned int ExtraLightOverrideMask = 0;
+		std::array<int, 6> MapExtraLight {};
+
 		template <typename T>
 		void Serialize(T& Stm);
 	};
@@ -49,6 +74,10 @@ public:
 	static void Allocate(ScenarioClass* pThis);
 	static void Remove(ScenarioClass* pThis);
 	static void Clear();
+	static int GetMapExtraLight(ExtraLightTarget target);
+	static int ApplyExtraLightOffset(int brightness, int offset);
+	static int AdjustMapBrightness(ExtraLightTarget target, int brightness);
+	static void ApplyOverlayExtraLightToShape(REGISTERS* R);
 
 	static ExtData* Global()
 	{

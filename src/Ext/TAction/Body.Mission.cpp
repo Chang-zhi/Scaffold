@@ -213,3 +213,16 @@ bool TActionExt::SetGameSpeed(TActionClass* pThis, HouseClass* pHouse, ObjectCla
 	return true;
 }
 
+bool TActionExt::SetExtraLight(TActionClass* pThis, HouseClass* pHouse, ObjectClass* pObject, TriggerClass* pTrigger, CellStruct const& location)
+{
+	auto* extension = ScenarioExt::Global();
+	const auto target = static_cast<ScenarioExt::ExtraLightTarget>(pThis->Param3);
+	return extension && extension->SetExtraLight(target, pThis->Param4);
+}
+
+bool TActionExt::RestoreExtraLight(TActionClass* pThis, HouseClass* pHouse, ObjectClass* pObject, TriggerClass* pTrigger, CellStruct const& location)
+{
+	auto* extension = ScenarioExt::Global();
+	const auto target = static_cast<ScenarioExt::ExtraLightTarget>(pThis->Param3);
+	return extension && extension->RestoreExtraLight(target);
+}

@@ -331,6 +331,9 @@ enum class ScaffoldTriggerAction : unsigned int
 	// 移除所有小地图标记（无需参数）...
 	ClearAllRadarMarks = 1112,
 
+	SetExtraLight = 1113,
+	RestoreExtraLight = 1114,
+
 	// 测试用
 	// testAction = 1150,
 };
@@ -502,6 +505,9 @@ static bool name(TActionClass* pThis, HouseClass* pHouse, \
 	ACTION_FUNC(SetWaypointRadarMark);
 	ACTION_FUNC(ClearWaypointRadarMark);
 	ACTION_FUNC(ClearAllRadarMarks);
+
+	ACTION_FUNC(SetExtraLight);
+	ACTION_FUNC(RestoreExtraLight);
 
 	// 测试用
 	// ACTION_FUNC(testAction);

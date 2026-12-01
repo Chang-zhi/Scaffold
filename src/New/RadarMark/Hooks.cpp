@@ -2,6 +2,7 @@
 #include <New/RadarMark/RadarMarkAuto.h>
 #include <New/RadarMark/RadarMarkTeamAuto.h>
 #include <New/RadarMark/RadarMarkNative.h>
+#include <Ext/Scenario/Body.h>
 
 #include <Syringe.h>
 #include <Helpers/Macro.h>
@@ -38,5 +39,9 @@ DEFINE_HOOK(0x422971, AnimClass_DTOR_RadarMarkVisual, 0x6)
 // Original fastcall ABI is preserved by the forwarding function returned here.
 DEFINE_HOOK(0x4AED70, CC_Draw_Shape_RadarMarkVisual, 0x6)
 {
-	return RadarMarkNative::RedirectShape();
+	if (const auto redirect = RadarMarkNative::RedirectShape())
+		return redirect;
+
+	ScenarioExt::ApplyOverlayExtraLightToShape(R);
+	return 0;
 }

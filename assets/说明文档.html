@@ -489,6 +489,7 @@ pre code { padding: 0; font-size: inherit; color: inherit; background: none; bor
     <li class="nav__subitem" data-target="actions_19" data-page="actions" title="AttachEffect 附加效果 · 696–699、1100–1105">19. AE 附加效果</li>
     <li class="nav__subitem" data-target="actions_20" data-page="actions" title="资金连锁 · 1106、1107">20. 资金连锁</li>
     <li class="nav__subitem" data-target="actions_21" data-page="actions" title="小地图动画标记 · 1108–1112">21. 小地图动画标记</li>
+    <li class="nav__subitem" data-target="actions_22" data-page="actions" title="额外光照 · 1113、1114">22. 额外光照</li>
   </ul>
 </li>
 
@@ -1337,6 +1338,7 @@ Command.RecruitRange=            ; double - 自动装载的招募半径 - (默�
 <li class="sec-toc__item"><a href="javascript:scrollToFeature('actions_19')" class="sec-toc__link">19. AE 附加效果</a> <span class="sec-toc__id">696–699、1100–1105</span></li>
 <li class="sec-toc__item"><a href="javascript:scrollToFeature('actions_20')" class="sec-toc__link">20. 资金连锁</a> <span class="sec-toc__id">1106、1107</span></li>
 <li class="sec-toc__item"><a href="javascript:scrollToFeature('actions_21')" class="sec-toc__link">21. 小地图动画标记</a> <span class="sec-toc__id">1108–1112</span></li>
+<li class="sec-toc__item"><a href="javascript:scrollToFeature('actions_22')" class="sec-toc__link">22. 额外光照</a> <span class="sec-toc__id">1113、1114</span></li>
 </ul>
 </div>
 
@@ -1904,6 +1906,24 @@ Command.RecruitRange=            ; double - 自动装载的招募半径 - (默�
 </table>
 </div>
 <p>单位进入 <code>InLimbo</code> 状态时，已有标记暂时隐藏；恢复后继续显示。</p>
+</div>
+
+<hr class="sec-divider--double">
+
+<div id="actions_22">
+<h3 class="doc-heading--tertiary">22. 额外光照</h3>
+<p>调整战术画面中指定类别的额外光照，包括当前对象以及此后生成的对象。设置随存档保留；对同一类别再次设置会替换上一次的值。</p>
+<div class="doc-table--action">
+<table class="doc-table">
+<thead><tr><th class="doc-table__th">ID</th><th class="doc-table__th">名称</th><th class="doc-table__th">参数说明</th></tr></thead>
+<tbody>
+<tr><td class="doc-table__td">1113</td><td class="doc-table__td">设置额外光照</td><td class="doc-table__td">类别，额外光照值（整数 −2000 至 2000）</td></tr>
+<tr><td class="doc-table__td">1114</td><td class="doc-table__td">恢复额外光照</td><td class="doc-table__td">类别，0 表示恢复全部</td></tr>
+</tbody>
+</table>
+</div>
+<p>类别编号：1 载具（含舰船）、2 步兵、3 飞机、4 建筑、5 地形对象、6 覆盖图、7 地表图块、8 受地图光照影响的动画、9 地表印痕。</p>
+<p>原版动作 142–144 改变地图 RGB 后，局部光源会在渲染前合并刷新一次。与 Phobos 共用时，这一步由 Phobos 的 <code>UseRetintFix</code> 处理。</p>
 </div>
 
 </section>

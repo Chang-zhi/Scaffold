@@ -23,6 +23,7 @@
     <ClCompile Include="src\Ext\House\MoneyPool.cpp" />
     <ClCompile Include="src\Ext\Rules\Body.cpp" />
     <ClCompile Include="src\Ext\Scenario\Body.cpp" />
+    <ClCompile Include="src\Ext\Scenario\Hooks.Lighting.cpp" />
     <ClCompile Include="src\Ext\Script\Body.cpp" />
     <ClCompile Include="src\Ext\Script\Features\Mission.Attack.cpp" />
     <ClCompile Include="src\Ext\Script\Hooks.cpp" />
