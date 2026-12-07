@@ -3,43 +3,51 @@
 #include <Interop/ScaffoldInterop.h>
 #include <ScenarioClass.h>
 
+namespace
+{
+	auto GetReader(ScenarioVariables::Scope scope)
+	{
+		return scope == ScenarioVariables::Scope::Global
+			? ScaffoldInterop::Variables_GetGlobal : ScaffoldInterop::Variables_GetLocal;
+	}
+
+	auto GetWriter(ScenarioVariables::Scope scope)
+	{
+		return scope == ScenarioVariables::Scope::Global
+			? ScaffoldInterop::Variables_SetGlobal : ScaffoldInterop::Variables_SetLocal;
+	}
+}
+
 // 本翻译单元是本工程中唯一需要了解“剧本变量如何存储”的地方:
 // 上层只依赖 ScenarioVariables 的接口, 不再直接引用 Interop 或 ScenarioClass。
 
 bool ScenarioVariables::TryRead(Scope scope, int index, int& outValue)
 {
-	// 原版变量数量有限, 越界即索引非法(区别于“变量不存在”), 直接判失败。
-	if (!IsValidIndex(scope, index))
+	return IsValidIndex(scope, index) && TryReadForDisplay(scope, index, outValue);
+}
+
+bool ScenarioVariables::TryReadForDisplay(Scope scope, int index, int& outValue)
+{
+	if (index < 0)
 		return false;
 
-	bool const bGlobal = (scope == Scope::Global);
-
-	// 提供方存在时以 Interop API 为准: 值为完整 int; S_FALSE(变量不存在)按成功处理,
-	// 输出已是 0。变量接口自 v1.1.0 起提供, v1.0.0 提供方没有入口, 走原版回退。
-	auto const pfnGet = bGlobal
-		? ScaffoldInterop::Variables_GetGlobal
-		: ScaffoldInterop::Variables_GetLocal;
-
-	if (pfnGet)
+	if (const auto get = GetReader(scope))
 	{
 		int value = 0;
-		HRESULT const hr = pfnGet(index, &value);
-
-		if (FAILED(hr))
+		const auto result = get(index, &value);
+		if (FAILED(result))
 			return false;
 
-		outValue = value;
+		outValue = result == S_FALSE ? 0 : value;
 		return true;
 	}
 
-	// 回退到原版固定数组。注意 Value 为 char, 读入 int 时会符号扩展, 取值范围因此窄于提供方的 int。
-	if (!ScenarioClass::Instance)
+	if (!ScenarioClass::Instance || !IsValidIndex(scope, index))
 		return false;
 
-	outValue = bGlobal
+	outValue = scope == Scope::Global
 		? static_cast<int>(ScenarioClass::Instance->GlobalVariables[index].Value)
 		: static_cast<int>(ScenarioClass::Instance->LocalVariables[index].Value);
-
 	return true;
 }
 
@@ -58,12 +66,8 @@ bool ScenarioVariables::TryWrite(Scope scope, int index, int value)
 	bool const bGlobal = (scope == Scope::Global);
 
 	// 提供方会创建缺失的变量, 仅 E_FAIL(ScenarioExt 未初始化)算失败; 无入口则回退原版存储。
-	auto const pfnSet = bGlobal
-		? ScaffoldInterop::Variables_SetGlobal
-		: ScaffoldInterop::Variables_SetLocal;
-
-	if (pfnSet)
-		return SUCCEEDED(pfnSet(index, value));
+	if (const auto set = GetWriter(scope))
+		return SUCCEEDED(set(index, value));
 
 	if (!ScenarioClass::Instance)
 		return false;
@@ -74,4 +78,21 @@ bool ScenarioVariables::TryWrite(Scope scope, int index, int value)
 		ScenarioClass::Instance->LocalVariables[index].Value = static_cast<char>(value);
 
 	return true;
+}
+
+ScenarioVariables::WriteResult ScenarioVariables::WriteIntegerIfChanged(Scope scope, int index, int value)
+{
+	const auto get = GetReader(scope);
+	const auto set = GetWriter(scope);
+	if (index < 0 || !get || !set)
+		return WriteResult::Failed;
+
+	int previous = 0;
+	const auto result = get(index, &previous);
+	if (result == S_OK && previous == value)
+		return WriteResult::Unchanged;
+	if (result != S_OK && result != S_FALSE)
+		return WriteResult::Failed;
+
+	return set(index, value) == S_OK ? WriteResult::Changed : WriteResult::Failed;
 }

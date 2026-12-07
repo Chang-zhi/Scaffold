@@ -17,6 +17,7 @@
 #include <cstring>
 
 #include <algorithm>
+#include <limits>
 #include <memory>
 
 // ========== 文本框布局常量 ==========
@@ -120,51 +121,114 @@ MapTextBoxClass::MapTextBoxClass(const char* csfLabel,
 	, MaxLineWidth(maxWidth > 0 ? maxWidth : 250)
 	, BackgroundOpacity(std::clamp(opacityPercent, 0, 100))
 	, Color(color)
-	, m_cache(std::make_unique<Cache>()) // 缓存对象，延迟到首次绘制时初始化
 {}
 
 // ========== 布局更新 ==========
 
+void MapTextBoxClass::ParseTemplate(std::wstring_view text, Cache& cache)
+{
+	using Scope = ScenarioVariables::Scope;
+	constexpr std::wstring_view localPrefix = L"%localVariable";
+	constexpr std::wstring_view globalPrefix = L"%globalVariable";
+
+	cache.LiteralText.reserve(text.size());
+	for (size_t pos = 0; pos < text.size();)
+	{
+		if (text[pos] != L'%')
+		{
+			cache.LiteralText += text[pos++];
+			continue;
+		}
+
+		const auto suffix = text.substr(pos);
+		if (suffix.starts_with(L"%%"))
+		{
+			cache.LiteralText += L'%';
+			pos += 2;
+			continue;
+		}
+
+		const bool global = suffix.starts_with(globalPrefix);
+		if (global || suffix.starts_with(localPrefix))
+		{
+			const size_t firstDigit = pos + (global ? globalPrefix.size() : localPrefix.size());
+			size_t end = firstDigit;
+			int index = 0;
+			bool overflow = false;
+			while (end < text.size() && text[end] >= L'0' && text[end] <= L'9')
+			{
+				const int digit = text[end++] - L'0';
+				if (index > (std::numeric_limits<int>::max() - digit) / 10)
+					overflow = true;
+				if (!overflow)
+					index = 10 * index + digit;
+			}
+
+			if (end != firstDigit)
+			{
+				if (overflow)
+					cache.LiteralText.append(text.substr(pos, end - pos));
+				else
+					cache.Variables.push_back({ cache.LiteralText.size(), global ? Scope::Global : Scope::Local, index, {} });
+				pos = end;
+				continue;
+			}
+		}
+
+		cache.LiteralText += text[pos++];
+	}
+}
+
 void MapTextBoxClass::UpdateLayout()
 {
 	if (!m_cache)
+	{
 		m_cache = std::make_unique<Cache>();
-
-	// 优先从 CSF 文件（RA2 的字符串表）中获取本地化文本
-	const wchar_t* textPtr = StringTable::TryFetchString(this->CurrentLabel.c_str());
-
-	// Fallback: CSF 标签不存在时，直接将 ANSI 标签名逐字节转成宽字符
-	std::wstring fallbackText;
-	if (!textPtr || wcslen(textPtr) == 0)
-	{
-		if (this->CurrentLabel.empty())
+		const auto* text = StringTable::TryFetchString(this->CurrentLabel.c_str());
+		if (text && *text)
 		{
-			m_cache->CachedLines.clear();
-			m_cache->CachedBgWidth = 0;
-			m_cache->CachedBgHeight = 0;
-			m_cache->IsLayoutDirty = false;
-			return;
+			ParseTemplate(text, *m_cache);
 		}
-
-		// 逐字节转换（标签名通常是 ASCII，不需要 MultiByteToWideChar 的开销）
-		fallbackText.reserve(this->CurrentLabel.length());
-		for (char ch : this->CurrentLabel)
-			fallbackText += static_cast<wchar_t>(static_cast<unsigned char>(ch));
-		textPtr = fallbackText.c_str();
+		else
+		{
+			std::wstring fallbackText;
+			fallbackText.reserve(this->CurrentLabel.size());
+			for (unsigned char ch : this->CurrentLabel)
+				fallbackText += static_cast<wchar_t>(ch);
+			ParseTemplate(fallbackText, *m_cache);
+		}
 	}
 
-	// 再次检查文本是否有效
-	if (!textPtr || wcslen(textPtr) == 0)
+	for (auto& slot : m_cache->Variables)
 	{
-		m_cache->CachedLines.clear();
-		m_cache->CachedBgWidth = 0;
-		m_cache->CachedBgHeight = 0;
-		m_cache->IsLayoutDirty = false;
-		return;
+		std::optional<int> value;
+		int current = 0;
+		if (ScenarioVariables::TryReadForDisplay(slot.Scope, slot.Index, current))
+			value = current;
+		if (slot.Value != value)
+		{
+			slot.Value = value;
+			m_cache->IsLayoutDirty = true;
+		}
 	}
 
-	// 执行自动换行
-	m_cache->CachedLines = WrapText(textPtr, this->MaxLineWidth);
+	if (!m_cache->IsLayoutDirty)
+		return;
+
+	std::wstring expanded;
+	size_t offset = 0;
+	for (const auto& slot : m_cache->Variables)
+	{
+		expanded.append(m_cache->LiteralText, offset, slot.Offset - offset);
+		if (slot.Value)
+			expanded += std::to_wstring(*slot.Value);
+		else
+			expanded += L'\u2014';
+		offset = slot.Offset;
+	}
+	expanded.append(m_cache->LiteralText, offset);
+
+	m_cache->CachedLines = WrapText(expanded.c_str(), this->MaxLineWidth);
 	if (m_cache->CachedLines.empty())
 	{
 		m_cache->CachedBgWidth = 0;
@@ -192,8 +256,7 @@ void MapTextBoxClass::UpdateLayout()
 
 void MapTextBoxClass::ResetCache()
 {
-	m_cache = std::make_unique<Cache>();
-	m_cache->IsLayoutDirty = true;
+	m_cache.reset();
 }
 
 bool MapTextBoxClass::CanDraw() const
@@ -209,10 +272,7 @@ void MapTextBoxClass::DrawAt(Point2D centerPos)
 	if (!DSurface::Composite || !TacticalClass::Instance)
 		return;
 
-	// 初始化缓存并进行延迟布局更新
-	if (!m_cache)
-		m_cache = std::make_unique<Cache>();
-	if (m_cache->IsLayoutDirty)
+	if (!m_cache || !m_cache->Variables.empty())
 		UpdateLayout();
 
 	// 无有效内容则不绘制
@@ -306,13 +366,18 @@ void MapTextBoxClass::DrawAt(Point2D centerPos)
 			break;
 
 		Point2D textPos = { topLeft.X + PADDINGX, currentY };
-		DSurface::Composite->DrawText(
+		// The formatted text entry point interprets percent signs in the expanded text.
+		Point2D drawnAt {};
+		Simple_Text_Print_Wide(
+			&drawnAt,
 			line.c_str(),
+			DSurface::Composite,
 			&bounds,
 			&textPos,
 			colorInt,
 			0,
-			TextPrintType::Metal12 | TextPrintType::BrightColor);
+			TextPrintType::Metal12 | TextPrintType::BrightColor,
+			true);
 
 		currentY += LINE_HEIGHT;
 	}

@@ -113,7 +113,7 @@ WaypointTextBoxClass* WaypointTextBoxClass::FindOrCreate(int wpIndex,
 		pWp->Color = pType->Color;
 		pWp->Type = pType;
 		pWp->RemainingFrames = pType->Duration;
-		pWp->UpdateLayout();
+		pWp->ResetCache();
 		return pWp;
 	}
 	else
@@ -121,7 +121,6 @@ WaypointTextBoxClass* WaypointTextBoxClass::FindOrCreate(int wpIndex,
 		// 创建新实例，同时加入派生类数组和基类数组
 		auto newLabel = std::make_shared<WaypointTextBoxClass>(
 			wpIndex, csfLabel, typeName);
-		newLabel->UpdateLayout();
 		Array.push_back(newLabel);                            // 派生类数组
 		MapTextBoxClass::Array.push_back(std::move(newLabel));// 基类数组
 		return static_cast<WaypointTextBoxClass*>(

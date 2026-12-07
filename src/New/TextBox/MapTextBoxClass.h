@@ -3,10 +3,13 @@
 #include <Scaffold.h>
 #include <GeneralStructures.h>
 #include <Utilities/SavegameDef.h>
+#include <Interop/Services/ScenarioVariables.h>
 
 #include <string>
 #include <vector>
 #include <memory>
+#include <optional>
+#include <string_view>
 
 class ScaffoldStreamWriter;
 class ScaffoldStreamReader;
@@ -30,7 +33,6 @@ public:
 	void DrawAt(Point2D centerPos);     // 在指定屏幕坐标绘制文本框
 
 	// ===== 布局缓存 =====
-	void UpdateLayout();                // 计算换行和背景尺寸
 	void ResetCache();                  // 重置缓存，下次绘制时重新布局
 
 	// ===== 虚接口（派生类实现） =====
@@ -70,13 +72,24 @@ protected:
 	bool Serialize(T& Stm);
 
 private:
+	struct VariableSlot
+	{
+		size_t Offset;
+		ScenarioVariables::Scope Scope;
+		int Index;
+		std::optional<int> Value;
+	};
 
 	struct Cache
 	{
+		std::wstring LiteralText;
+		std::vector<VariableSlot> Variables;
 		bool IsLayoutDirty { true };                // 是否需要重新计算布局
 		std::vector<std::wstring> CachedLines;      // 换行后的文字行数组
 		int CachedBgWidth { 0 };                    // 背景框宽度（含内边距）
 		int CachedBgHeight { 0 };                   // 背景框高度（含内边距）
 	};
+	void UpdateLayout();
+	static void ParseTemplate(std::wstring_view text, Cache& cache);
 	std::unique_ptr<Cache> m_cache;                 // 布局缓存（懒初始化）
 };

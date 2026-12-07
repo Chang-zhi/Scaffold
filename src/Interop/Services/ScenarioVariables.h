@@ -11,9 +11,7 @@
 //      无提供方时回退到此处。
 //
 // 关于数量上限:
-//   原版变量数量是硬性的(局部 100 / 全局 50, 即上面两个数组的长度), 因而本模块对两条
-//   来源施加同一上限, 并把越界明确视为“索引非法”, 而非“变量不存在”。调用方据此可以
-//   区分失败原因, 不会再让越界索引静默退化成 0。
+//   旧的读写入口沿用原版索引范围。显示和整数写入入口支持 Phobos 的非负 int 索引。
 //
 // 职责边界: 只提供与来源无关的读写, 自身不产生日志等副作用, 便于推断与测试;
 // 诊断信息由调用方在拿到失败信号后按需输出。
@@ -24,8 +22,8 @@ public:
 	// 变量作用域。使用强类型枚举, 取代 ReadVar(true/false, ...) 这类布尔盲参。
 	enum class Scope
 	{
-		Local,  // 局部变量: 有效索引 [0, LocalCount)
-		Global, // 全局变量: 有效索引 [0, GlobalCount)
+		Local,
+		Global,
 	};
 
 	// 各作用域的变量数量, 取自原版数组长度(见 ScenarioClass.h)。
@@ -60,4 +58,12 @@ public:
 	// 原版回退路径按 1 字节存储, 超出 char 范围的值会被截断; 提供方路径存储完整 int。
 	// 说明: 当前暂无调用方, 保留备用(供后续由外部写入剧本变量的动作/事件使用)。
 	static bool TryWrite(Scope scope, int index, int value);
+
+	// With Phobos, a missing variable reads as zero. The native fallback uses its fixed arrays.
+	static bool TryReadForDisplay(Scope scope, int index, int& outValue);
+
+	enum class WriteResult { Failed, Unchanged, Changed };
+
+	// Uses the provider's int storage. The caller handles notifications for Changed.
+	static WriteResult WriteIntegerIfChanged(Scope scope, int index, int value);
 };

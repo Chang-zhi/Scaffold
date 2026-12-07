@@ -490,6 +490,7 @@ pre code { padding: 0; font-size: inherit; color: inherit; background: none; bor
     <li class="nav__subitem" data-target="actions_20" data-page="actions" title="资金连锁 · 1106、1107">20. 资金连锁</li>
     <li class="nav__subitem" data-target="actions_21" data-page="actions" title="小地图动画标记 · 1108–1112">21. 小地图动画标记</li>
     <li class="nav__subitem" data-target="actions_22" data-page="actions" title="额外光照 · 1113、1114">22. 额外光照</li>
+    <li class="nav__subitem" data-target="actions_23" data-page="actions" title="电力变量绑定 · 1115–1118">23. 电力变量绑定</li>
   </ul>
 </li>
 
@@ -1339,6 +1340,7 @@ Command.RecruitRange=            ; double - 自动装载的招募半径 - (默�
 <li class="sec-toc__item"><a href="javascript:scrollToFeature('actions_20')" class="sec-toc__link">20. 资金连锁</a> <span class="sec-toc__id">1106、1107</span></li>
 <li class="sec-toc__item"><a href="javascript:scrollToFeature('actions_21')" class="sec-toc__link">21. 小地图动画标记</a> <span class="sec-toc__id">1108–1112</span></li>
 <li class="sec-toc__item"><a href="javascript:scrollToFeature('actions_22')" class="sec-toc__link">22. 额外光照</a> <span class="sec-toc__id">1113、1114</span></li>
+<li class="sec-toc__item"><a href="javascript:scrollToFeature('actions_23')" class="sec-toc__link">23. 电力变量绑定</a> <span class="sec-toc__id">1115–1118</span></li>
 </ul>
 </div>
 
@@ -1350,6 +1352,8 @@ Command.RecruitRange=            ; double - 自动装载的招募半径 - (默�
 <p><a href="javascript:switchPage('gameplay');setTimeout(function(){scrollToFeature('gameplay_10')},100)" class="doc-link">→ 查看文本框样式（[TextBoxTypes]）</a>&nbsp;&nbsp;&nbsp;&nbsp;<a href="javascript:switchPage('gameplay');setTimeout(function(){scrollToFeature('gameplay_9')},100)" class="doc-link">→ 查看文本框黑幕显示（ShowTextBoxInShroud）</a></p>
 
 <h4>路径点文本框</h4>
+<p>可在 CSF 正文中写 <code>%localVariable00</code> 或 <code>%globalVariable01</code>，实时显示对应的局部变量 0 或全局变量 1。<br>
+  结合<code>Phobos v0.5-alpha+</code>使用效果更佳。</p>
 <div class="doc-table--action">
 <table class="doc-table">
 <thead><tr><th class="doc-table__th">ID</th><th class="doc-table__th">名称</th><th class="doc-table__th">参数说明</th></tr></thead>
@@ -1924,6 +1928,24 @@ Command.RecruitRange=            ; double - 自动装载的招募半径 - (默�
 </div>
 <p>类别编号：1 载具（含舰船）、2 步兵、3 飞机、4 建筑、5 地形对象、6 覆盖图、7 地表图块、8 受地图光照影响的动画、9 地表印痕。</p>
 <p>原版动作 142–144 改变地图 RGB 后，局部光源会在渲染前合并刷新一次。与 Phobos 共用时，这一步由 Phobos 的 <code>UseRetintFix</code> 处理。</p>
+</div>
+
+<hr class="sec-divider--double">
+
+<div id="actions_23">
+<h3 class="doc-heading--tertiary">23. 电力变量绑定</h3>
+<p>绑定行为需 <code>Phobos v0.5-alpha+</code></p>
+<div class="doc-table--action">
+<table class="doc-table">
+<thead><tr><th class="doc-table__th">ID</th><th class="doc-table__th">名称</th><th class="doc-table__th">参数说明</th></tr></thead>
+<tbody>
+<tr><td class="doc-table__td">1115</td><td class="doc-table__td">将所属方电力绑定到局部变量</td><td class="doc-table__td">所属方索引、局部变量编号、电力指标</td></tr>
+<tr><td class="doc-table__td">1116</td><td class="doc-table__td">将所属方电力绑定到全局变量</td><td class="doc-table__td">所属方索引、全局变量编号、电力指标</td></tr>
+<tr><td class="doc-table__td">1117</td><td class="doc-table__td">解除局部变量的电力绑定</td><td class="doc-table__td">局部变量编号</td></tr>
+<tr><td class="doc-table__td">1118</td><td class="doc-table__td">解除全局变量的电力绑定</td><td class="doc-table__td">全局变量编号</td></tr>
+</tbody>
+</table>
+</div>
 </div>
 
 </section>

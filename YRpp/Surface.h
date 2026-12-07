@@ -186,11 +186,12 @@ static Point2D* Fancy_Text_Print_Wide(const Point2D& retBuffer, const wchar_t* T
 #pragma warning(pop)
 
 
-//static Point2D* __fastcall Simple_Text_Print_Wide(Point2D* RetVal, const wchar_t* Text, Surface* Surface, RectangleStruct* Bounds,
-//	Point2D* Location, COLORREF ForeColor, COLORREF BackColor, TextPrintType Flag, bool bUkn)
-//{
-//	JMP_STD(0x4A5EB0);
-//}
+inline Point2D* __fastcall Simple_Text_Print_Wide(Point2D* RetVal, const wchar_t* Text, Surface* Target,
+	const RectangleStruct* Bounds, const Point2D* Location, COLORREF ForeColor, COLORREF BackColor,
+	TextPrintType Flag, bool bUnk)
+{
+	JMP_STD(0x4A5EB0);
+}
 
 class NOVTABLE DSurface : public XSurface
 {

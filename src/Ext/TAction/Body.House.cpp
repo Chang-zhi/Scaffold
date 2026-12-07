@@ -112,6 +112,37 @@ bool TActionExt::LinkHouseMoneyPools(TActionClass* pThis, HouseClass* pHouse, Ob
 	return MoneyPoolManager::LinkHouses(pOwnerA, pOwnerB);
 }
 
+bool TActionExt::BindPowerVariable(TActionClass* pThis, HouseClass* pHouse, ObjectClass* pObject, TriggerClass* pTrigger, CellStruct const& location)
+{
+	using Scope = ScenarioVariables::Scope;
+	const auto scope = pThis->ActionKind == static_cast<TriggerAction>(ScaffoldTriggerAction::BindGlobalPowerVariable)
+		? Scope::Global : Scope::Local;
+	auto* scenario = ScenarioExt::Global();
+	if (!scenario)
+		return false;
+
+	const int houseIndex = pThis->Param3;
+	const int variableIndex = pThis->Param4;
+	const auto metric = static_cast<ScenarioExt::PowerMetric>(pThis->Param5);
+	HouseClass* house = HouseClass::FindByCountryIndex(houseIndex);
+	if (scenario->BindPowerVariable(scope, variableIndex, house, metric))
+		return true;
+
+	Debug::Log("[TAction] Power binding failed (house index=%d, scope=%d, variable=%d, metric=%d). "
+		"Check the parameters and Phobos Interop variable support.\n",
+		houseIndex, static_cast<int>(scope), variableIndex, pThis->Param5);
+	return false;
+}
+
+bool TActionExt::UnbindPowerVariable(TActionClass* pThis, HouseClass* pHouse, ObjectClass* pObject, TriggerClass* pTrigger, CellStruct const& location)
+{
+	using Scope = ScenarioVariables::Scope;
+	const auto scope = pThis->ActionKind == static_cast<TriggerAction>(ScaffoldTriggerAction::UnbindGlobalPowerVariable)
+		? Scope::Global : Scope::Local;
+	auto* scenario = ScenarioExt::Global();
+	return scenario && scenario->UnbindPowerVariable(scope, pThis->Param3);
+}
+
 bool TActionExt::AddBaseNodeForHouseAtWaypoint(TActionClass* pThis, HouseClass* pHouse, ObjectClass* pObject, TriggerClass* pTrigger, CellStruct const& location)
 {
 	const int houseIndex = pThis->Param3;

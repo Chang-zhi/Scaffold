@@ -326,6 +326,13 @@ bool TActionExt::Execute(TActionClass* pThis, HouseClass* pHouse, ObjectClass* p
 	case ScaffoldTriggerAction::RestoreExtraLight:
 		return TActionExt::RestoreExtraLight(pThis, pHouse, pObject, pTrigger, location);
 
+	case ScaffoldTriggerAction::BindLocalPowerVariable:
+	case ScaffoldTriggerAction::BindGlobalPowerVariable:
+		return TActionExt::BindPowerVariable(pThis, pHouse, pObject, pTrigger, location);
+	case ScaffoldTriggerAction::UnbindLocalPowerVariable:
+	case ScaffoldTriggerAction::UnbindGlobalPowerVariable:
+		return TActionExt::UnbindPowerVariable(pThis, pHouse, pObject, pTrigger, location);
+
 	// case ScaffoldTriggerAction::testAction:
 	// 	return TActionExt::testAction(pThis, pHouse, pObject, pTrigger, location);
 

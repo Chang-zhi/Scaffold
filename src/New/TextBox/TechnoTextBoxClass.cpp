@@ -125,7 +125,7 @@ TechnoTextBoxClass* TechnoTextBoxClass::FindOrCreate(TechnoClass* pTarget,
 		pLabel->BackgroundOpacity = pType->BackgroundOpacity;
 		pLabel->Color = pType->Color;
 		pLabel->RemainingFrames = pType->Duration;
-		pLabel->UpdateLayout();
+		pLabel->ResetCache();
 		return pLabel;
 	}
 	else
@@ -133,7 +133,6 @@ TechnoTextBoxClass* TechnoTextBoxClass::FindOrCreate(TechnoClass* pTarget,
 		// 创建新实例，同时加入派生类数组和基类数组
 		auto newLabel = std::make_shared<TechnoTextBoxClass>(
 			pTarget, csfLabel, typeName);
-		newLabel->UpdateLayout();
 
 		Array.push_back(newLabel);
 		MapTextBoxClass::Array.push_back(std::move(newLabel));

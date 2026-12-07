@@ -1,6 +1,7 @@
 #include "Body.h"
 #include "MoneyPool.h"
 
+#include <Ext/Scenario/Body.h>
 #include <Ext/TechnoType/Body.h>
 #include <Ext/Techno/Body.h>
 
@@ -283,6 +284,9 @@ DEFINE_HOOK(0x4F6532, HouseClass_CTOR, 0x5)
 DEFINE_HOOK(0x4F7371, HouseClass_DTOR, 0x6)
 {
 	GET(HouseClass*, pItem, ESI);
+
+	if (auto* scenario = ScenarioExt::Global())
+		scenario->RemoveHousePowerBindings(pItem);
 
 	HouseExt::ExtMap.Remove(pItem);
 

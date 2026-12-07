@@ -334,6 +334,11 @@ enum class ScaffoldTriggerAction : unsigned int
 	SetExtraLight = 1113,
 	RestoreExtraLight = 1114,
 
+	BindLocalPowerVariable = 1115,
+	BindGlobalPowerVariable = 1116,
+	UnbindLocalPowerVariable = 1117,
+	UnbindGlobalPowerVariable = 1118,
+
 	// 测试用
 	// testAction = 1150,
 };
@@ -508,6 +513,8 @@ static bool name(TActionClass* pThis, HouseClass* pHouse, \
 
 	ACTION_FUNC(SetExtraLight);
 	ACTION_FUNC(RestoreExtraLight);
+	ACTION_FUNC(BindPowerVariable);
+	ACTION_FUNC(UnbindPowerVariable);
 
 	// 测试用
 	// ACTION_FUNC(testAction);

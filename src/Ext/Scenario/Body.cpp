@@ -190,6 +190,8 @@ void ScenarioExt::ExtData::LoadFromStream(ScaffoldStreamReader& Stm)
 			for (auto& value : this->MapExtraLight)
 				value = std::clamp(value, -MaxExtraLight, MaxExtraLight);
 	}
+
+	this->LoadPowerBindings(Stm);
 }
 
 void ScenarioExt::ExtData::SaveToStream(ScaffoldStreamWriter& Stm)
@@ -199,6 +201,7 @@ void ScenarioExt::ExtData::SaveToStream(ScaffoldStreamWriter& Stm)
 
 	// RulesClass saves the active values for vehicles, infantry and aircraft.
 	Stm.Process(this->ExtraLightOverrideMask).Process(this->OriginalExtraLight).Process(this->MapExtraLight);
+	this->SavePowerBindings(Stm);
 }
 
 // =============================
